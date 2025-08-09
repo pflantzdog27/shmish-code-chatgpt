@@ -1,0 +1,15 @@
+export const TYPES = {
+  AnthropicProvider: Symbol.for('AnthropicProvider'),
+  OpenAIProvider: Symbol.for('OpenAIProvider'),
+  LLMProviderFactory: Symbol.for('LLMProviderFactory'),
+  IndexingService: Symbol.for('IndexingService'),
+  TerminalService: Symbol.for('TerminalService'),
+  GitService: Symbol.for('GitService'),
+  ThemeService: Symbol.for('ThemeService'),
+  ExtensionManager: Symbol.for('ExtensionManager'),
+  DiffService: Symbol.for('DiffService'),
+  ChatService: Symbol.for('ChatService'),
+  ToolsService: Symbol.for('ToolsService'),
+  ToolResolver: Symbol.for('ToolResolver'),
+  PromptService: Symbol.for('PromptService'),
+} as const;
