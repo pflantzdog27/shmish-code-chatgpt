@@ -45,6 +45,23 @@ export interface ToolCallResult {
   error?: string;
 }
 
+export interface ToolSchema {
+  name: string;
+  description: string;
+  parameters: {
+    type: 'object';
+    properties: Record<string, any>;
+    required?: string[];
+  };
+}
+
+export interface ToolResult {
+  success: boolean;
+  data?: any;
+  error?: string;
+  message?: string;
+}
+
 export interface IToolsService {
   searchCode(query: string): Promise<SearchResult[]>;
   applyPatch(filePath: string, diff: string): Promise<PatchResult>;

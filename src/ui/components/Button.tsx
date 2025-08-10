@@ -2,13 +2,14 @@ import React from 'react';
 
 interface ButtonProps {
   children: React.ReactNode;
-  onClick?: () => void;
+  onClick?: (event?: React.MouseEvent<HTMLButtonElement>) => void;
   variant?: 'primary' | 'secondary' | 'danger';
   size?: 'small' | 'medium' | 'large';
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
   ariaLabel?: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -20,6 +21,7 @@ export const Button: React.FC<ButtonProps> = ({
   type = 'button',
   ariaLabel,
   className = '',
+  style = {},
 }) => {
   const baseClasses = [
     'inline-flex',
@@ -75,9 +77,9 @@ export const Button: React.FC<ButtonProps> = ({
     className,
   ].join(' ');
 
-  const handleClick = () => {
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!disabled && onClick) {
-      onClick();
+      onClick(event);
     }
   };
 
@@ -98,6 +100,7 @@ export const Button: React.FC<ButtonProps> = ({
       aria-label={ariaLabel}
       role="button"
       tabIndex={disabled ? -1 : 0}
+      style={style}
     >
       {children}
     </button>

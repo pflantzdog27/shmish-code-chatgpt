@@ -1,371 +1,257 @@
 # Shmish Code - AI-Powered Code Assistant
 
-A comprehensive TypeScript-based coding assistant with intelligent code indexing, semantic search, and multi-provider LLM support. Built for developers who want Cursor-like functionality with complete control and extensibility.
+A comprehensive TypeScript-based coding assistant with intelligent code indexing, semantic search, and multi-provider LLM support. Built for developers who want powerful AI coding assistance with complete control and extensibility.
 
-## 🚀 Features
+## 🌟 Key Differentiators
 
-### Core LLM Client (`@shmish/core-llm`)
-- **Multi-Provider Support**: Anthropic Claude and OpenAI GPT models
-- **Complete API Coverage**: Chat, completion, tool calling, and streaming
-- **Server-Sent Events**: Real-time streaming with progress tracking
-- **Usage Metering**: Token tracking with rolling statistics and cost estimation
-- **Type Safety**: Full TypeScript support with Zod schema validation
+- **🔌 Extensible Plugin System**: MCP-inspired sandboxed plugins with streaming logs and schema validation
+- **👁️ Transparent Context Panel**: Full visibility into what context is sent to AI models with granular control
+- **🚀 Dry-Run Mode**: Preview AI responses without making actual API calls - perfect for testing and cost control
 
-### Intelligent Indexing (`@shmish/agent-indexer`)
-- **Syntax-Aware Chunking**: Language-specific code parsing and chunking
-- **Multi-Language Support**: TypeScript, JavaScript, Python, Go, Rust, Java, C++
-- **Git Integration**: Respects .gitignore and custom exclusion patterns
-- **Vector Storage**: Efficient SQLite-based vector storage with similarity search
-- **Pluggable Embeddings**: OpenAI embeddings with mock provider for testing
+## ⚡ Quick Start
 
-### RAG Retrieval (`@shmish/core-rag`)
-- **Semantic Search**: Find relevant code using natural language queries
-- **Query Enhancement**: Automatic query expansion with synonyms and context
-- **Smart Reranking**: Advanced relevance scoring with multiple factors
-- **Context Building**: Intelligent code snippet formatting for LLM consumption
-- **Performance Optimization**: Caching and efficient retrieval algorithms
-
-### UI Components (`@shmish/ui-index-status`)
-- **Index Status Panel**: Real-time indexing progress and statistics
-- **Progress Visualization**: Beautiful progress bars with time estimates
-- **React Hook**: Easy integration with `useIndexStatus` hook
-- **WebSocket Support**: Real-time updates with polling fallback
-
-## 📦 Installation
+Get from zero to first edit in under 2 minutes:
 
 ```bash
-# Install core packages
-npm install @shmish/core-llm @shmish/agent-indexer @shmish/core-rag
+# 1. Install dependencies
+pnpm install
 
-# Install UI components (optional)
-npm install @shmish/ui-index-status
+# 2. Start development server  
+pnpm dev
 
-# Install CLI tools globally
-npm install -g @shmish/agent-indexer
+# 3. Open browser
+open http://localhost:3000
 ```
 
-## 🔧 Quick Start
+That's it! You now have:
+- 📁 **Explorer** - Browse and search 10k+ files with mock indexer
+- ✏️ **Editor** - Syntax highlighting and real-time editing
+- 💬 **Chat** - AI assistance with streaming responses and live token counting
 
-### 1. Set up Environment Variables
+## 🎯 Features
+
+### Core Architecture
+- **Turborepo**: Optimized monorepo with shared packages
+- **Next.js 14**: React Server Components with App Router
+- **TypeScript**: Full type safety across all packages
+- **Tailwind CSS**: Utility-first styling with dark mode
+
+### AI Provider Layer (`@shmish/providers`)
+- **Multi-Provider Support**: Anthropic Claude, OpenAI GPT, and Mock provider
+- **Streaming Responses**: Real-time token-by-token streaming
+- **Token Counting**: Live usage tracking with cost estimation
+- **Error Handling**: Robust error recovery and retry logic
+
+### Smart Indexing (`@shmish/indexer`)
+- **Mock Implementation**: Handles 10k+ files without memory issues
+- **Semantic Search**: Find code using natural language queries
+- **Batch Processing**: Memory-efficient chunking and processing
+- **Real-time Stats**: Live indexing progress and health monitoring
+
+### UI Components (`@shmish/ui`)
+- **Reusable Components**: Button, Card, LoadingSpinner
+- **Responsive Design**: Works on desktop and mobile
+- **Accessible**: WCAG 2.1 compliant components
+- **Themeable**: Easy customization and dark mode
+
+### Core Utilities (`@shmish/core`)
+- **Configuration**: Zod-validated config schema
+- **Utilities**: File handling, formatting, validation helpers
+- **Types**: Shared TypeScript definitions
+
+## 🔧 Development
+
+### Project Structure
+```
+shmish-code-workspace/
+├── apps/
+│   └── web/                 # Next.js application
+│       ├── src/app/         # App Router pages
+│       └── src/components/  # React components
+├── packages/
+│   ├── providers/          # AI provider layer
+│   ├── indexer/            # Code indexing system
+│   ├── ui/                 # Shared UI components
+│   └── core/               # Core utilities
+└── turbo.json             # Turborepo configuration
+```
+
+### Available Commands
 
 ```bash
-# .env
-OPENAI_API_KEY=your_openai_key_here
-ANTHROPIC_API_KEY=your_anthropic_key_here
+# Development
+pnpm dev          # Start all packages in development mode
+pnpm build        # Build all packages
+pnpm typecheck    # Type check all packages
+pnpm lint         # Lint all packages
+pnpm test         # Run tests for all packages
+
+# Package-specific
+pnpm dev --filter=web        # Start only web app
+pnpm build --filter=providers # Build only providers package
 ```
 
-### 2. Basic LLM Usage
+### Environment Setup
 
-```typescript
-import { LLMClientFactory } from '@shmish/core-llm';
-
-// Create an OpenAI client
-const llm = LLMClientFactory.create({
-  provider: 'openai',
-  model: 'gpt-4',
-  apiKey: process.env.OPENAI_API_KEY!,
-  maxTokens: 2000,
-});
-
-// Chat with the model
-const response = await llm.chat([
-  { role: 'user', content: 'Explain TypeScript generics' }
-]);
-
-console.log(response.content);
-
-// Stream responses
-for await (const chunk of llm.stream({
-  messages: [{ role: 'user', content: 'Write a React component' }]
-})) {
-  if (chunk.type === 'content') {
-    process.stdout.write(chunk.content);
-  }
-}
-```
-
-### 3. Index Your Codebase
-
-```typescript
-import { ProjectIndexer } from '@shmish/agent-indexer';
-import { SQLiteStorage } from '@shmish/agent-indexer/storage';
-import { OpenAIEmbeddingProvider } from '@shmish/agent-indexer/embeddings';
-
-// Set up storage and embeddings
-const storage = new SQLiteStorage({
-  dbPath: './code-index.db',
-  vectorDimensions: 1536,
-});
-
-const embeddings = new OpenAIEmbeddingProvider({
-  apiKey: process.env.OPENAI_API_KEY!,
-  model: 'text-embedding-3-large',
-});
-
-// Create indexer
-const indexer = new ProjectIndexer(storage, embeddings, {
-  excludePaths: ['node_modules/**', '.git/**', 'dist/**'],
-  includePaths: ['**/*.{ts,tsx,js,jsx,py}'],
-  maxFileSize: 1024 * 1024, // 1MB
-});
-
-// Index your project
-const stats = await indexer.indexProject({
-  rootPath: './src',
-  batchSize: 50,
-});
-
-console.log(`Indexed ${stats.filesProcessed} files, ${stats.chunksCreated} chunks`);
-```
-
-### 4. Search Your Code
-
-```typescript
-import { RAGRetriever } from '@shmish/core-rag';
-
-const retriever = new RAGRetriever(storage, embeddings);
-
-// Find authentication-related code
-const results = await retriever.retrieve({
-  query: 'user authentication login validation',
-  config: {
-    k: 5,
-    scoreThreshold: 0.7,
-    rerankResults: true,
-    hybridSearch: true,
-  },
-});
-
-// Build context for LLM
-const context = await retriever.buildContextString(results.snippets);
-
-// Use with LLM
-const response = await llm.chat([
-  { role: 'system', content: `Code context:\n${context}` },
-  { role: 'user', content: 'How does authentication work in this codebase?' }
-]);
-```
-
-### 5. CLI Usage
-
+Copy the example environment file:
 ```bash
-# Generate config file
-shmish-indexer config
-
-# Index your project
-shmish-indexer index ./src --languages typescript javascript
-
-# Search indexed code
-shmish-indexer search "user authentication" --k 5
-
-# Check index status
-shmish-indexer status
-
-# Clear index
-shmish-indexer clear --yes
+cp apps/web/.env.example apps/web/.env.local
 ```
 
-### 6. React UI Integration
-
-```tsx
-import { IndexStatusPanel, useIndexStatus } from '@shmish/ui-index-status';
-
-function App() {
-  const { startReindex } = useIndexStatus();
-
-  const handleReindex = async () => {
-    await startReindex({
-      languages: ['typescript', 'javascript'],
-      fullReindex: false,
-    });
-  };
-
-  return (
-    <div className="p-4">
-      <IndexStatusPanel 
-        onReindex={handleReindex}
-        refreshInterval={3000}
-      />
-    </div>
-  );
-}
-```
-
-## Architecture
-
-### Core Components
-
-- **Dependency Injection**: Inversify container for service management
-- **LLM Providers**: Abstracted interface for multiple AI providers
-- **Chat Service**: Tool-enabled conversations with context awareness
-- **Diff Service**: Code modification with preview and validation
-- **Indexing Service**: Vector-based repository search with ChromaDB
-- **Terminal Service**: Process execution and management
-- **Git Service**: Repository operations and status tracking
-- **Theme Service**: Dynamic theming with persistence
-- **Extension Manager**: Plugin system with sandboxed API
-
-### File Structure
-
-```
-src/
-├── core/           # Dependency injection and types
-├── providers/      # LLM provider implementations  
-├── services/       # Core business logic services
-├── extensions/     # Extension API and management
-├── ui/            # React components and themes
-└── index.ts       # Application entry point
-```
-
-## Usage Examples
-
-### Basic Chat Interaction
-
-```typescript
-const chatService = container.get<IChatService>(TYPES.ChatService);
-
-// Send a message with context
-const response = await chatService.sendMessage(
-  'Help me refactor this function',
-  {
-    currentFile: 'src/utils.ts',
-    selection: {
-      start: { line: 10, column: 0 },
-      end: { line: 20, column: 0 },
-      text: 'function oldCode() { ... }'
-    }
-  }
-);
-```
-
-### Inline Code Editing
-
-```typescript
-const diffService = container.get<IDiffService>(TYPES.DiffService);
-
-// Create an inline edit
-const edit = {
-  startLine: 5,
-  endLine: 7,
-  replacement: 'const newCode = () => {\n  return improved();\n}'
-};
-
-// Preview the changes
-const preview = diffService.previewEdit(originalCode, edit);
-console.log(`+${preview.stats.additions} -${preview.stats.deletions}`);
-
-// Apply the edit
-const modifiedCode = diffService.createInlineEdit(originalCode, edit);
-```
-
-### Repository Indexing
-
-```typescript
-const indexingService = container.get<IIndexingService>(TYPES.IndexingService);
-
-// Index the current repository
-await indexingService.indexRepository('./');
-
-// Search for relevant code
-const results = await indexingService.search('authentication logic', 5);
-results.forEach(result => {
-  console.log(`${result.path}: ${result.snippet}`);
-});
-```
-
-### Extension Development
-
-```typescript
-// extensions/my-extension/index.ts
-export function activate(context: ExtensionContext) {
-  // Register a command
-  const disposable = context.api.commands.registerCommand(
-    'myExtension.hello',
-    () => {
-      context.api.window.showMessage('Hello from extension!');
-    }
-  );
-  
-  context.subscriptions.push(disposable);
-}
-```
-
-## Configuration
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ANTHROPIC_API_KEY` | Claude API key | - |
-| `OPENAI_API_KEY` | OpenAI API key | - |
-| `PORT` | Server port | 3000 |
-| `DEFAULT_THEME` | Initial theme | dark |
-| `TELEMETRY_ENABLED` | Usage tracking | false |
-| `EXTENSION_DIR` | Extension directory | ./extensions |
-
-### Theme Customization
-
-Register custom themes programmatically:
-
-```typescript
-const themeService = container.get<IThemeService>(TYPES.ThemeService);
-
-themeService.registerTheme({
-  name: 'custom-dark',
-  type: 'dark',
-  theme: {
-    name: 'Custom Dark',
-    type: 'dark',
-    colors: { /* custom colors */ },
-    fonts: { /* custom fonts */ },
-    spacing: { /* custom spacing */ }
-  }
-});
-```
-
-## Testing
-
-The project includes comprehensive unit tests:
-
+Add your API keys (optional - app works in demo mode):
 ```bash
-# Run all tests
-npm test
-
-# Run with coverage
-npm test -- --coverage
-
-# Run specific test file
-npm test diff.test.ts
-
-# Watch mode
-npm test -- --watch
+NEXT_PUBLIC_ANTHROPIC_API_KEY=your_key_here
+NEXT_PUBLIC_OPENAI_API_KEY=your_key_here
 ```
 
-## Contributing
+## 🚀 Usage
+
+### Explorer View
+- Browse project files with folder tree navigation
+- Search files by name or content
+- View indexing statistics and progress
+- Mock indexer simulates 12,847 indexed files
+
+### Editor View
+- Syntax highlighting for TypeScript, JavaScript, JSON, Markdown
+- Line numbers and code folding
+- Real-time save status
+- File language detection
+
+### Chat View
+- AI-powered code assistance
+- Streaming responses with live token counting
+- Provider switching (Mock/Anthropic/OpenAI)
+- Cost estimation and session totals
+- Conversation history
+
+## 🔌 Provider Configuration
+
+### Mock Provider (Default)
+- No API key required
+- Realistic response simulation
+- Token counting and cost estimation
+- Perfect for development and testing
+
+### Anthropic Claude
+```typescript
+const provider = ProviderFactory.create('anthropic', {
+  apiKey: 'your-api-key',
+  model: 'claude-3-5-sonnet-20241022',
+  temperature: 0.7,
+  maxTokens: 2000
+})
+```
+
+### OpenAI GPT
+```typescript
+const provider = ProviderFactory.create('openai', {
+  apiKey: 'your-api-key',
+  model: 'gpt-4-turbo-preview',
+  temperature: 0.7,
+  maxTokens: 2000
+})
+```
+
+## 📊 Token Usage & Costs
+
+The app provides transparent token usage tracking:
+
+- **Live Token Counting**: See tokens as they're generated
+- **Cost Estimation**: Real-time cost calculation per provider
+- **Session Totals**: Track usage across conversations
+- **Historical Data**: Usage analytics and trends
+
+### Example Token Display
+```
+📊 Current Message: 1,234 tokens ($0.0037)
+📈 Session Total: 5,678 tokens ($0.0170)
+💰 Estimated Cost: $0.02 (Claude-3.5-Sonnet)
+```
+
+## 🎨 UI Showcase
+
+### Layout & Navigation
+- **Sidebar Navigation**: Explorer, Editor, Chat with keyboard shortcuts
+- **Status Indicators**: Plugin system, context panel, dry-run mode status
+- **Responsive Design**: Adapts to different screen sizes
+
+### Chat Interface
+- **Streaming Messages**: Real-time response generation
+- **Token Visualization**: Live token counts and costs
+- **Provider Selection**: Easy switching between AI providers
+- **Message History**: Persistent conversation threads
+
+### File Explorer
+- **Tree View**: Hierarchical file browser with expand/collapse
+- **Search Integration**: Find files by name or content
+- **Index Statistics**: Real-time indexing progress and health
+
+## 🧪 Testing
+
+The app includes comprehensive mock data for testing:
+
+- **Mock Files**: Realistic TypeScript, JavaScript, and configuration files
+- **Mock Indexer**: Simulates large-scale file indexing
+- **Mock Provider**: AI responses without API costs
+- **Mock Data**: 10k+ files, 45k+ code chunks, realistic usage patterns
+
+## 🔄 Architecture Decisions
+
+### Why Turborepo?
+- **Incremental Builds**: Only rebuild changed packages
+- **Shared Dependencies**: Deduplicated node_modules
+- **Parallel Execution**: Build and test packages concurrently
+- **Developer Experience**: Hot reload across packages
+
+### Why Mock-First Development?
+- **No API Dependencies**: Develop without API keys
+- **Predictable Testing**: Consistent responses for testing
+- **Cost Control**: No accidental API charges during development
+- **Offline Development**: Works without internet connection
+
+### Why Streaming?
+- **Better UX**: Users see responses as they generate
+- **Real-time Feedback**: Live token counting and cost estimation
+- **Cancellation**: Ability to stop expensive operations
+- **Debugging**: Inspect partial responses for troubleshooting
+
+## 📈 Performance
+
+- **Bundle Size**: Optimized with Next.js automatic code splitting
+- **Memory Usage**: Efficient indexing with batch processing
+- **Startup Time**: Fast initial page load with SSR
+- **Token Efficiency**: Smart prompt engineering to minimize costs
+
+## 🛣️ Roadmap
+
+- [ ] **Real Indexer**: Replace mock with actual file indexing
+- [ ] **Plugin System**: Implement the full MCP-inspired plugin architecture
+- [ ] **Context Panel**: Add the transparent context visualization
+- [ ] **Dry-Run Mode**: Implement AI response preview without API calls
+- [ ] **Collaboration**: Real-time multi-user editing
+- [ ] **Deployment**: Docker containers and cloud deployment
+- [ ] **Extensions**: VS Code and JetBrains IDE integration
+
+## 📝 License
+
+MIT License - see [LICENSE](LICENSE) file for details.
+
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
+2. Create a feature branch: `git checkout -b feature/amazing-feature`
 3. Make your changes with tests
-4. Ensure all tests pass: `npm test`
-5. Check types: `npm run typecheck`
+4. Ensure all tests pass: `pnpm test`
+5. Check types: `pnpm typecheck`
 6. Submit a pull request
 
-## License
+## 🆘 Support
 
-MIT License - see LICENSE file for details
+- **Documentation**: [View the full docs](docs/)
+- **Issues**: [Report bugs or request features](https://github.com/your-repo/issues)
+- **Discussions**: [Community discussions](https://github.com/your-repo/discussions)
 
-## Security
+---
 
-- No secrets are logged or committed
-- Environment variables are validated on startup
-- Extension API is sandboxed with limited permissions
-- Telemetry is opt-in only
-
-## Roadmap
-
-- [ ] Web-based UI with React frontend
-- [ ] Real-time collaboration features
-- [ ] Plugin marketplace
-- [ ] Advanced code analysis tools
-- [ ] Integration with popular IDEs
-- [ ] Docker containerization
+**Built with ❤️ by the Shmish Code team**

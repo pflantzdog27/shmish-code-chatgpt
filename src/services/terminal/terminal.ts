@@ -2,7 +2,8 @@ import { injectable } from 'inversify';
 import { exec, spawn, ChildProcess } from 'child_process';
 import { promisify } from 'util';
 import * as os from 'os';
-import { ITerminalService, ExecuteOptions, ExecuteResult, SpawnOptions, TerminalProcess } from './interfaces.js';
+import { ITerminalService, ExecuteOptions, ExecuteResult, SpawnOptions, TerminalProcess, PtyOptions, IPtyTerminal } from './interfaces.js';
+import { PtyTerminal } from './pty-terminal.js';
 
 const execAsync = promisify(exec);
 
@@ -100,6 +101,13 @@ export class TerminalService implements ITerminalService {
 
   getWorkingDirectory(): string {
     return this.workingDirectory;
+  }
+
+  createPty(options?: PtyOptions): IPtyTerminal {
+    return new PtyTerminal({
+      ...options,
+      cwd: options?.cwd || this.workingDirectory
+    });
   }
 
   private generateProcessId(): string {

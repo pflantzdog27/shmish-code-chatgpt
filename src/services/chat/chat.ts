@@ -3,35 +3,55 @@ import { TYPES } from '../../core/types.js';
 import { IChatService, ChatContext, ChatTool } from './interfaces.js';
 import { ChatMessage, ChatResponse } from '../../providers/llm/interfaces.js';
 import { LLMProviderFactory } from '../../providers/llm/factory.js';
+import { IContextBuilder, ContextResult, CodeSelection, OpenFile, RAGSnippet, Diagnostic } from '../context/interfaces.js';
+import { ISettingsService } from '../storage/interfaces.js';
+import { PromptPresetsService } from '../prompt-presets/prompt-presets.js';
 
 @injectable()
 export class ChatService implements IChatService {
   private messages: ChatMessage[] = [];
   private tools: Map<string, ChatTool> = new Map();
+  private lastContextResult: ContextResult | null = null;
   
   constructor(
-    @inject(TYPES.LLMProviderFactory) private providerFactory: LLMProviderFactory
+    @inject(TYPES.LLMProviderFactory) private providerFactory: LLMProviderFactory,
+    @inject(TYPES.ContextBuilder) private contextBuilder: IContextBuilder,
+    @inject(TYPES.SettingsService) private settingsService: ISettingsService
   ) {
     this.registerBuiltInTools();
   }
 
   async sendMessage(message: string, context?: ChatContext): Promise<ChatResponse> {
-    const provider = this.providerFactory.getProvider(context?.provider || 'anthropic');
+    const provider = await this.providerFactory.getProvider(context?.provider || 'anthropic');
     
-    const systemMessage = this.buildSystemMessage(context);
+    // Get prompt preset settings
+    const promptPresetSettings = await this.settingsService.getPromptPresetSettings();
+    const promptPresetsService = new PromptPresetsService();
+    promptPresetsService.setActivePreset(promptPresetSettings.activePresetId);
+    
+    // Apply preset to message
+    const enhancedMessage = promptPresetsService.applyPresetToPrompt(message);
+    const presetSettings = promptPresetsService.getPresetSettings();
+    
+    // Build context using ContextBuilder
+    const contextResult = await this.buildContext(context);
+    this.lastContextResult = contextResult;
+    
     const userMessage: ChatMessage = { role: 'user', content: message };
-    
     this.messages.push(userMessage);
     
+    // Use the built context as system message, combined with preset system prompt
     const allMessages = [
-      { role: 'system' as const, content: systemMessage },
-      ...this.messages
+      { role: 'system' as const, content: contextResult.prompt },
+      { role: 'user' as const, content: enhancedMessage }
     ];
 
     const tools = Array.from(this.tools.values());
     
     const response = await provider.chat(allMessages, {
       model: context?.model,
+      temperature: presetSettings.temperature ?? context?.temperature,
+      maxTokens: presetSettings.maxTokens ?? context?.maxTokens,
       tools: tools.length > 0 ? tools : undefined,
     });
 
@@ -70,16 +90,18 @@ export class ChatService implements IChatService {
   }
 
   async *streamMessage(message: string, context?: ChatContext): AsyncGenerator<string> {
-    const provider = this.providerFactory.getProvider(context?.provider || 'anthropic');
+    const provider = await this.providerFactory.getProvider(context?.provider || 'anthropic');
     
-    const systemMessage = this.buildSystemMessage(context);
+    // Build context using ContextBuilder
+    const contextResult = await this.buildContext(context);
+    this.lastContextResult = contextResult;
+    
     const userMessage: ChatMessage = { role: 'user', content: message };
-    
     this.messages.push(userMessage);
     
     const allMessages = [
-      { role: 'system' as const, content: systemMessage },
-      ...this.messages
+      { role: 'system' as const, content: contextResult.prompt },
+      { role: 'user' as const, content: message }
     ];
 
     const stream = provider.stream(allMessages, {
@@ -118,23 +140,66 @@ export class ChatService implements IChatService {
     return [...this.messages];
   }
 
-  clearHistory(): void {
-    this.messages = [];
+  async buildContext(context?: ChatContext): Promise<ContextResult> {
+    // Add recent chat turns to context
+    const recentTurns = this.messages.slice(-6); // Last 6 messages
+    for (const message of recentTurns) {
+      this.contextBuilder.addChatTurn({
+        id: `msg_${Date.now()}_${Math.random()}`,
+        role: message.role as 'user' | 'assistant',
+        content: message.content,
+        timestamp: new Date(),
+        toolCalls: message.toolCalls
+      });
+    }
+    
+    return this.contextBuilder.buildContext({
+      maxTokens: context?.maxTokens || 8000,
+      includeSelection: context?.includeSelection !== false,
+      includeOpenFiles: context?.includeOpenFiles !== false,
+      includeChatHistory: context?.includeChatHistory !== false,
+      includeRAG: context?.includeRAG !== false,
+      includeDiagnostics: context?.includeDiagnostics !== false,
+      currentFile: context?.currentFile
+    });
   }
 
-  private buildSystemMessage(context?: ChatContext): string {
-    let message = 'You are a helpful coding assistant with access to tools for editing code, running commands, and managing files.';
+  updateContextSources(sources: {
+    selection?: CodeSelection;
+    openFiles?: OpenFile[];
+    ragSnippets?: RAGSnippet[];
+    diagnostics?: Diagnostic[];
+  }): void {
+    // Clear existing sources to avoid duplication
+    this.contextBuilder.clearSources();
     
-    if (context?.currentFile) {
-      message += `\nCurrent file: ${context.currentFile}`;
+    if (sources.selection) {
+      this.contextBuilder.addSelection(sources.selection);
     }
     
-    if (context?.selection) {
-      message += `\nSelected text (lines ${context.selection.start.line}-${context.selection.end.line}):\n${context.selection.text}`;
+    if (sources.openFiles) {
+      sources.openFiles.forEach(file => this.contextBuilder.addOpenFile(file));
     }
     
-    return message;
+    if (sources.ragSnippets) {
+      sources.ragSnippets.forEach(snippet => this.contextBuilder.addRAGSnippet(snippet));
+    }
+    
+    if (sources.diagnostics) {
+      sources.diagnostics.forEach(diagnostic => this.contextBuilder.addDiagnostic(diagnostic));
+    }
   }
+
+  getLastContextResult(): ContextResult | null {
+    return this.lastContextResult;
+  }
+
+  clearHistory(): void {
+    this.messages = [];
+    this.lastContextResult = null;
+    this.contextBuilder.clearSources();
+  }
+
 
   private registerBuiltInTools(): void {
     this.registerTool({

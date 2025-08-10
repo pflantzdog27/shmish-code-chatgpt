@@ -1,6 +1,7 @@
 export interface IGitService {
   status(): Promise<GitStatus>;
   add(files: string[]): Promise<void>;
+  unstage(files: string[]): Promise<void>;
   commit(message: string): Promise<string>;
   push(remote?: string, branch?: string): Promise<void>;
   pull(remote?: string, branch?: string): Promise<void>;

@@ -1,0 +1,157 @@
+{
+  "name": "httpfetch",
+  "version": "1.0.0",
+  "description": "HTTP client with schema validation, retry logic, and response caching",
+  "author": "Claude Code Team",
+  "entry": "index.js",
+  "timeout": 30000,
+  "tools": [
+    {
+      "name": "fetch",
+      "description": "Make HTTP requests with automatic retries and response validation",
+      "handler": "httpFetch",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The URL to fetch"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP method",
+            "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"],
+            "default": "GET"
+          },
+          "headers": {
+            "type": "object",
+            "description": "HTTP headers to send",
+            "default": {}
+          },
+          "body": {
+            "type": "string",
+            "description": "Request body (for POST/PUT requests)"
+          },
+          "timeout": {
+            "type": "number",
+            "description": "Request timeout in milliseconds",
+            "default": 10000
+          },
+          "retries": {
+            "type": "number",
+            "description": "Number of retry attempts",
+            "default": 3
+          },
+          "validateResponse": {
+            "type": "boolean",
+            "description": "Enable response schema validation",
+            "default": false
+          },
+          "responseSchema": {
+            "type": "object",
+            "description": "Expected response schema for validation"
+          }
+        },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "fetch_json",
+      "description": "Fetch JSON data with automatic parsing and validation",
+      "handler": "fetchJson",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The URL to fetch JSON from"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP method",
+            "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+            "default": "GET"
+          },
+          "headers": {
+            "type": "object",
+            "description": "HTTP headers to send",
+            "default": {}
+          },
+          "body": {
+            "type": "object",
+            "description": "Request body object (will be JSON-stringified)"
+          },
+          "schema": {
+            "type": "object",
+            "description": "Expected JSON schema for response validation"
+          },
+          "timeout": {
+            "type": "number",
+            "description": "Request timeout in milliseconds",
+            "default": 10000
+          }
+        },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "batch_fetch",
+      "description": "Fetch multiple URLs concurrently with rate limiting",
+      "handler": "batchFetch",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "type": "array",
+            "description": "Array of URLs or request configurations",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "default": "GET"
+                },
+                "headers": {
+                  "type": "object",
+                  "default": {}
+                }
+              },
+              "required": ["url"]
+            }
+          },
+          "concurrency": {
+            "type": "number",
+            "description": "Maximum concurrent requests",
+            "default": 3
+          },
+          "delay": {
+            "type": "number",
+            "description": "Delay between requests in milliseconds",
+            "default": 100
+          },
+          "timeout": {
+            "type": "number",
+            "description": "Per-request timeout in milliseconds",
+            "default": 10000
+          }
+        },
+        "required": ["urls"]
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "allowedHosts": ["*"],
+      "allowedPorts": [80, 443, 8080, 3000, 4000, 5000, 8000, 9000]
+    }
+  },
+  "environment": {
+    "NODE_ENV": "production",
+    "HTTP_TIMEOUT": "10000",
+    "MAX_RETRIES": "3",
+    "USER_AGENT": "HTTPFetch Plugin v1.0.0"
+  }
+}

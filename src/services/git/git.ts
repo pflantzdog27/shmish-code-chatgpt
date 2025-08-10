@@ -33,6 +33,12 @@ export class GitService implements IGitService {
     await this.terminal.execute(`git add ${filesStr}`);
   }
 
+  async unstage(files: string[]): Promise<void> {
+    for (const file of files) {
+      await this.terminal.execute(`git restore --staged "${file}"`);
+    }
+  }
+
   async commit(message: string): Promise<string> {
     const result = await this.terminal.execute(`git commit -m "${message}"`);
     const match = result.stdout.match(/\[[\w-]+\s+([\w]+)\]/);

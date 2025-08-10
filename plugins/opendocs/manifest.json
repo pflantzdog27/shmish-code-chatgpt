@@ -1,0 +1,101 @@
+{
+  "name": "opendocs",
+  "version": "1.0.0",
+  "description": "Search and retrieve documentation from local folders with full-text search and metadata indexing",
+  "author": "Claude Code Team",
+  "entry": "index.js",
+  "timeout": 10000,
+  "tools": [
+    {
+      "name": "search_docs",
+      "description": "Search for documentation files based on query terms",
+      "handler": "searchDocs",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query to find relevant documentation"
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder path to search within (relative to plugin directory)",
+            "default": "docs"
+          },
+          "extensions": {
+            "type": "array",
+            "description": "File extensions to search",
+            "items": {
+              "type": "string"
+            },
+            "default": [".md", ".txt", ".rst", ".adoc"]
+          },
+          "maxResults": {
+            "type": "number",
+            "description": "Maximum number of results to return",
+            "default": 10
+          }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "get_doc_content",
+      "description": "Retrieve the full content of a specific documentation file",
+      "handler": "getDocContent",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Path to the documentation file"
+          },
+          "excerpt": {
+            "type": "boolean",
+            "description": "Return only a relevant excerpt around search terms",
+            "default": false
+          },
+          "excerptLength": {
+            "type": "number",
+            "description": "Length of excerpt in characters",
+            "default": 500
+          }
+        },
+        "required": ["filePath"]
+      }
+    },
+    {
+      "name": "list_docs",
+      "description": "List all available documentation files with metadata",
+      "handler": "listDocs",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Folder path to list (relative to plugin directory)",
+            "default": "docs"
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Search recursively in subdirectories",
+            "default": true
+          },
+          "includeMetadata": {
+            "type": "boolean",
+            "description": "Include file metadata (size, modified date, etc.)",
+            "default": true
+          }
+        }
+      }
+    }
+  ],
+  "permissions": {
+    "filesystem": {
+      "read": ["docs/**/*", "*.md", "*.txt", "*.rst", "*.adoc"]
+    }
+  },
+  "environment": {
+    "NODE_ENV": "production"
+  }
+}
